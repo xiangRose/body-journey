@@ -179,6 +179,19 @@ function buildSpiritMessages(message, history, todayLog) {
   ]
 }
 
+function buildMentorMessages(message, history, todayLog, scene) {
+  const system = buildSystem('chat', scene, todayLog)
+  const recent = Array.isArray(history) ? history.slice(-8) : []
+  return [
+    { role: 'system', content: system },
+    ...recent.map((h) => ({
+      role: h.role === 'assistant' ? 'assistant' : 'user',
+      content: String(h.content || '')
+    })),
+    { role: 'user', content: message }
+  ]
+}
+
 const app = express()
 app.use(cors())
 app.use(express.json())
@@ -300,6 +313,29 @@ app.post('/api/daily-report', async (req, res) => {
       routeSummary: String(parsed.routeSummary || '按体内巡检路线完成今日委托。'),
       middleStops
     })
+  } catch (e) {
+    res.status(502).json({
+      error: String(e && e.message ? e.message : e),
+      configured: true
+    })
+  }
+})
+
+app.post('/api/mentor-chat', async (req, res) => {
+  const { message, history = [], todayLog, scene } = req.body
+  if (!message || typeof message !== 'string') {
+    res.status(400).json({ error: 'message 不能为空' })
+    return
+  }
+
+  if (!BASE_URL || !API_KEY) {
+    res.status(503).json({ error: 'Hy3 未配置', configured: false })
+    return
+  }
+
+  try {
+    const content = await callHy3Completion(buildMentorMessages(message, history, todayLog, scene))
+    res.json({ reply: content.trim(), source: 'hy3' })
   } catch (e) {
     res.status(502).json({
       error: String(e && e.message ? e.message : e),

@@ -7,7 +7,8 @@ export interface ChatHistoryItem {
   content: string
 }
 
-export interface MentorChatResult {
+export interface MentorChatResponse {
+  reply: string
   source: 'hy3' | 'local'
   fallbackReason?: string
 }
@@ -29,17 +30,16 @@ function buildTodayLogPayload(log: DailyLifeLog | null) {
   }
 }
 
-export async function* streamMentorChat(
+export async function fetchMentorChat(
   message: string,
   history: ChatHistoryItem[],
   todayLog: DailyLifeLog | null,
   sceneZoneId: ZoneId
-): AsyncGenerator<string, MentorChatResult> {
-  const res = await fetch('/api/chat', {
+): Promise<MentorChatResponse> {
+  const res = await fetch('/api/mentor-chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      mode: 'chat',
       message,
       history,
       scene: zoneToScene(sceneZoneId),
@@ -51,51 +51,38 @@ export async function* streamMentorChat(
     throw new Error('hy3_not_configured')
   }
   if (!res.ok) {
-    const text = await res.text()
-    throw new Error(text || `请求失败 ${res.status}`)
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.error || `请求失败 ${res.status}`)
   }
 
-  const reader = res.body?.getReader()
-  if (!reader) throw new Error('无法读取回复流')
-
-  const decoder = new TextDecoder()
-  let buffer = ''
-
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    const lines = buffer.split('\n')
-    buffer = lines.pop() || ''
-    for (const line of lines) {
-      const s = line.trim()
-      if (!s.startsWith('data:')) continue
-      const data = s.slice(5).trim()
-      if (data === '[DONE]') continue
-      try {
-        const json = JSON.parse(data) as { delta?: string; error?: string }
-        if (json.error) throw new Error(json.error)
-        if (json.delta) yield json.delta
-      } catch (e) {
-        if (e instanceof SyntaxError) continue
-        throw e
-      }
-    }
-  }
-
-  return { source: 'hy3' }
+  const data = await res.json()
+  return { reply: data.reply, source: 'hy3' }
 }
 
-export async function* streamLocalMentorReply(
+export async function sendMentorMessage(
   message: string,
-  todayLog: DailyLifeLog | null
-): AsyncGenerator<string, MentorChatResult> {
-  const text = buildLocalMentorReply(message, todayLog)
+  history: ChatHistoryItem[],
+  todayLog: DailyLifeLog | null,
+  sceneZoneId: ZoneId
+): Promise<MentorChatResponse> {
+  try {
+    return await fetchMentorChat(message, history, todayLog, sceneZoneId)
+  } catch (e) {
+    const reason = e instanceof Error ? e.message : '连接失败'
+    return {
+      reply: buildLocalMentorReply(message, todayLog),
+      source: 'local',
+      fallbackReason: reason
+    }
+  }
+}
+
+/** 本地打字机效果（用于展示回复，非 Hy3 流式） */
+export async function* typewriterReply(text: string): AsyncGenerator<string> {
   for (const ch of text) {
     await new Promise((r) => setTimeout(r, 14))
     yield ch
   }
-  return { source: 'local' }
 }
 
 export function buildLocalMentorReply(message: string, todayLog: DailyLifeLog | null): string {

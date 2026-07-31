@@ -2,8 +2,8 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { MENTOR } from '../game/mentor/mentorMeta'
 import {
-  streamLocalMentorReply,
-  streamMentorChat,
+  sendMentorMessage,
+  typewriterReply,
   type ChatHistoryItem
 } from '../game/mentor/mentorChat'
 import { fetchHy3Health } from '../game/spirit/hy3Health'
@@ -16,7 +16,7 @@ interface ChatMessage {
   id: number
   role: ChatRole
   text: string
-  kind?: 'text' | 'status'
+  kind?: 'text' | 'status' | 'greeting'
 }
 
 const props = defineProps<{
@@ -53,8 +53,8 @@ function scrollChatToBottom() {
   })
 }
 
-function pushMentor(text: string) {
-  chatMessages.value = [...chatMessages.value, { id: ++chatId, role: 'mentor', text }]
+function pushMentor(text: string, kind: ChatMessage['kind'] = 'text') {
+  chatMessages.value = [...chatMessages.value, { id: ++chatId, role: 'mentor', text, kind }]
   scrollChatToBottom()
 }
 
@@ -70,8 +70,8 @@ function pushSystem(text: string) {
 
 function getChatHistory(): ChatHistoryItem[] {
   return chatMessages.value
-    .filter((m) => m.role === 'user' || m.role === 'mentor')
-    .slice(-10)
+    .filter((m) => (m.role === 'user' || m.role === 'mentor') && m.kind !== 'greeting')
+    .slice(-8)
     .map((m) => ({
       role: m.role === 'user' ? 'user' : 'assistant',
       content: m.text
@@ -85,8 +85,8 @@ async function refreshHy3Status() {
 
 function ensureGreeting() {
   if (chatMessages.value.length > 0) return
-  pushMentor(reportedToday.value ? MENTOR.greetReturn : MENTOR.greetMorning)
-  pushMentor(MENTOR.intro)
+  pushMentor(reportedToday.value ? MENTOR.greetReturn : MENTOR.greetMorning, 'greeting')
+  pushMentor(MENTOR.intro, 'greeting')
   if (todayLog.value) {
     pushSystem('已读取今日生活记录，导师会结合你的习惯回答。')
   }
@@ -117,40 +117,32 @@ async function sendChatMessage() {
   const history = getChatHistory().slice(0, -1)
 
   try {
-    const stream = streamMentorChat(text, history, todayLog.value, props.zoneId)
-    let result = await stream.next()
-    while (!result.done) {
+    const { reply, source, fallbackReason } = await sendMentorMessage(
+      text,
+      history,
+      todayLog.value,
+      props.zoneId
+    )
+    const stream = typewriterReply(reply)
+    let chunk = await stream.next()
+    while (!chunk.done) {
       const idx = chatMessages.value.findIndex((m) => m.id === msgId)
       if (idx >= 0) {
         const updated = [...chatMessages.value]
-        updated[idx] = { ...updated[idx], text: updated[idx].text + result.value }
+        updated[idx] = { ...updated[idx], text: updated[idx].text + chunk.value }
         chatMessages.value = updated
       }
       scrollChatToBottom()
-      result = await stream.next()
+      chunk = await stream.next()
     }
-    chatSource.value = 'hy3'
+    chatSource.value = source
+    if (source === 'local' && fallbackReason) {
+      pushSystem(`Hy3 不可用，已用本地回复（${fallbackReason}）`)
+    }
   } catch (e) {
     const reason = e instanceof Error ? e.message : '连接失败'
-    const idx = chatMessages.value.findIndex((m) => m.id === msgId)
-    if (idx >= 0) {
-      chatMessages.value = chatMessages.value.filter((m) => m.id !== msgId)
-    }
-    const localStream = streamLocalMentorReply(text, todayLog.value)
-    chatMessages.value = [...chatMessages.value, { id: msgId, role: 'mentor', text: '' }]
-    let localResult = await localStream.next()
-    while (!localResult.done) {
-      const i = chatMessages.value.findIndex((m) => m.id === msgId)
-      if (i >= 0) {
-        const updated = [...chatMessages.value]
-        updated[i] = { ...updated[i], text: updated[i].text + localResult.value }
-        chatMessages.value = updated
-      }
-      scrollChatToBottom()
-      localResult = await localStream.next()
-    }
-    chatSource.value = 'local'
-    pushSystem(`Hy3 不可用，已用本地回复（${reason}）`)
+    chatMessages.value = chatMessages.value.filter((m) => m.id !== msgId)
+    pushSystem(`发送失败：${reason}`)
   } finally {
     replying.value = false
   }
