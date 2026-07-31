@@ -6,6 +6,8 @@
 >
 > 一款**可探索的 3D 细胞城市** + **AI 生活记录与巡检** + **导师自由问答** 的防癌科普互动体验。
 
+>演示视频：【《体内归途》&腾讯混元Hy3模型】https://www.bilibili.com/video/BV15gGP6KEg3?vd_source=dc42826d07ac5bebadc975721a09c07a
+
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 ---
