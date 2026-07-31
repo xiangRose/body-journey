@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { routeVersion } from '../game/route/routeBus'
 import { generateRouteFromLog } from '../game/route/routeGenerator'
 import {
@@ -9,6 +9,7 @@ import {
   setTodayRoute
 } from '../game/route/routeStore'
 import type { RouteStopView } from '../game/route/routeTypes'
+import { spiritVersion } from '../game/spirit/spiritBus'
 import { getTodayLog, hasReportedToday, loadSpiritProfile } from '../game/spirit/spiritStore'
 import type { ZoneId } from '../game/types'
 
@@ -19,15 +20,20 @@ const props = defineProps<{
 const expanded = ref(true)
 const route = ref(loadPatrolRoute())
 const stops = ref<RouteStopView[]>([])
-
-const hasLog = computed(() => hasReportedToday(loadSpiritProfile()))
-const doneCount = computed(() => countDoneStops(route.value))
-const totalCount = computed(() => route.value.stops.length)
-const currentStop = computed(() => stops.value.find((s) => s.status === 'current') ?? null)
+const hasLog = ref(hasReportedToday(loadSpiritProfile()))
+const doneCount = ref(countDoneStops(route.value))
+const totalCount = ref(route.value.stops.length)
+const currentStop = ref<RouteStopView | null>(
+  stops.value.find((s) => s.status === 'current') ?? null
+)
 
 function refresh() {
   route.value = loadPatrolRoute()
   stops.value = getRouteStopViews(route.value)
+  hasLog.value = hasReportedToday(loadSpiritProfile())
+  doneCount.value = countDoneStops(route.value)
+  totalCount.value = route.value.stops.length
+  currentStop.value = stops.value.find((s) => s.status === 'current') ?? null
 }
 
 function toggleExpand() {
@@ -42,7 +48,7 @@ function ensureRoute() {
   refresh()
 }
 
-watch(() => routeVersion.value, refresh, { immediate: true })
+watch([() => routeVersion.value, () => spiritVersion.value], refresh, { immediate: true })
 watch(() => props.currentZoneId, ensureRoute, { immediate: true })
 </script>
 
@@ -55,10 +61,7 @@ watch(() => props.currentZoneId, ensureRoute, { immediate: true })
     </button>
 
     <div v-if="expanded" class="route-body">
-      <p v-if="!hasLog" class="empty">
-        先找右下角 <strong>芽芽</strong> 记录今日生活，即可规划巡检路线。
-      </p>
-      <template v-else-if="route.stops.length">
+      <template v-if="route.stops.length">
         <p class="summary">{{ route.summary }}</p>
         <ol class="timeline">
           <li
@@ -84,6 +87,9 @@ watch(() => props.currentZoneId, ensureRoute, { immediate: true })
           下一站：{{ currentStop.zoneLabel }}
         </p>
       </template>
+      <p v-else-if="!hasLog" class="empty">
+        先找右下角 <strong>芽芽</strong> 记录今日生活，即可规划巡检路线。
+      </p>
       <p v-else class="empty">路线规划中…请稍后再看。</p>
     </div>
   </div>

@@ -11,6 +11,7 @@ import {
   upsertTodayLog
 } from '../game/spirit/spiritStore'
 import { setTodayRoute } from '../game/route/routeStore'
+import { generateRouteFromLog } from '../game/route/routeGenerator'
 import { fetchHy3Health } from '../game/spirit/hy3Health'
 import { sendSpiritMessage, type ChatHistoryItem } from '../game/spirit/spiritChat'
 import { refreshWorldStateFromSpirit } from '../game/worldState/worldStateStore'
@@ -190,11 +191,11 @@ async function submitLog() {
 
   try {
     const { report, route } = await submitDailyLife(log)
+    setTodayRoute(route)
     analysisSource.value = report.source
     lastReply.value = { summary: report.summary, hints: report.hints }
     pushSpirit(report.summary)
     report.hints.forEach((h) => pushSpirit(h, 'hint'))
-    setTodayRoute(route)
     refreshWorldStateFromSpirit()
     emit('worldUpdated')
     const tag = report.source === 'hy3' ? 'Hy3 分析' : '本地规则'
@@ -203,6 +204,14 @@ async function submitLog() {
       pushSystem(`Hy3 不可用，已用本地分析（${report.fallbackReason}）`)
     }
     pushSpirit(SPIRIT.afterReport)
+  } catch (e) {
+    const reason = e instanceof Error ? e.message : '提交失败'
+    pushSystem(`分析失败：${reason}`)
+    const log = getTodayLog(profile.value)
+    if (log) {
+      setTodayRoute(generateRouteFromLog(log))
+      pushSpirit('芽芽先用本地规则帮你规划了巡检路线，可以查看左上角。')
+    }
   } finally {
     submitting.value = false
   }

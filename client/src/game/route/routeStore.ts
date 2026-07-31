@@ -1,11 +1,8 @@
 import { bumpRoute } from './routeBus'
 import type { PatrolRoute, RouteStop, RouteStopView } from './routeTypes'
+import { todayKey } from '../dateKey'
 
 const STORAGE_KEY = 'body-journey-route-v1'
-
-function todayKey(): string {
-  return new Date().toISOString().slice(0, 10)
-}
 
 function emptyRoute(): PatrolRoute {
   return {

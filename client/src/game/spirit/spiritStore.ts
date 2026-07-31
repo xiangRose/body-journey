@@ -1,10 +1,8 @@
 import type { DailyLifeLog, SpiritProfile } from './spiritTypes'
+import { todayKey } from '../dateKey'
+import { bumpSpirit } from './spiritBus'
 
 const STORAGE_KEY = 'body-journey-spirit-v1'
-
-function todayKey(): string {
-  return new Date().toISOString().slice(0, 10)
-}
 
 function defaultProfile(): SpiritProfile {
   return {
@@ -26,6 +24,7 @@ export function loadSpiritProfile(): SpiritProfile {
 
 export function saveSpiritProfile(profile: SpiritProfile): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(profile))
+  bumpSpirit()
 }
 
 export function getTodayLog(profile: SpiritProfile): DailyLifeLog | null {
