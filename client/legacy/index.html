@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>体内归途 · 细胞守护战</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    :root {
+      --ink: #2c2740;
+      --muted: #7d7691;
+      --rule: #ece8f5;
+      --accent: #ff6b6b;     /* 珊瑚红 */
+      --accent2: #2ec4b6;    /* 薄荷绿 */
+      --gold: #ffb703;       /* 暖金 */
+      --sky: #5b8def;        /* 天空蓝 */
+      --panel: #ffffff;
+      --max: 960px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: "PingFang SC", "Microsoft YaHei", "Nunito", -apple-system, "Segoe UI", sans-serif;
+      background: #f3eefc;
+      color: var(--ink);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    #app { max-width: var(--max); margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+    button { font-family: inherit; cursor: pointer; }
+
+    /* ===== 通用按钮（蛋仔风）===== */
+    .pill {
+      border: none; border-radius: 999px; padding: 10px 22px; font-size: 14px; font-weight: 800;
+      color: #fff; background: var(--accent); transition: transform .12s ease, box-shadow .12s ease;
+      box-shadow: 0 6px 0 rgba(0,0,0,.12);
+    }
+    .pill:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+    .pill.ghost { background: #fff; color: var(--muted); border: 2px solid var(--rule); box-shadow: 0 6px 0 var(--rule); }
+
+    /* ===== 免责条 ===== */
+    .disclaimer {
+      background: #fff4d6; border-bottom: 2px solid var(--gold); color: #6b5300;
+      font-size: 12.5px; padding: 8px 18px; text-align: center;
+    }
+    .demo-banner {
+      background: #e7f0ff; color: var(--sky); font-size: 12.5px; padding: 6px 18px; text-align: center;
+    }
+
+    /* ===== 顶栏 ===== */
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; }
+    .brand { font-weight: 900; font-size: 18px; color: var(--accent); letter-spacing: .5px; }
+    .brand small { color: var(--muted); font-weight: 600; font-size: 12px; margin-left: 6px; }
+    .top-nav { display: flex; gap: 8px; }
+    .top-nav button {
+      border: 2px solid var(--rule); background: #fff; color: var(--muted);
+      padding: 7px 16px; border-radius: 999px; font-weight: 700; font-size: 13px; transition: all .15s;
+    }
+    .top-nav button.on { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+
+    main { flex: 1; position: relative; }
+
+    /* ===== 开场页 ===== */
+    .launch {
+      height: calc(100vh - 56px); display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px;
+      background:
+        radial-gradient(circle at 20% 20%, #ffe3ec 0, transparent 40%),
+        radial-gradient(circle at 80% 30%, #d9f3ef 0, transparent 42%),
+        radial-gradient(circle at 50% 90%, #e6e0ff 0, transparent 45%),
+        linear-gradient(160deg, #fbf7ff, #f0f6ff);
+    }
+    .launch h1 { font-size: 44px; font-weight: 900; letter-spacing: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--gold), var(--accent2));
+      -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .launch p { color: var(--muted); margin: 14px 0 30px; font-size: 15px; max-width: 460px; }
+    .launch .pill { font-size: 17px; padding: 14px 38px; }
+
+    /* ===== 体内城市地图 ===== */
+    .world {
+      position: relative; height: calc(100vh - 120px); margin: 14px; border-radius: 26px; overflow: hidden;
+      background: linear-gradient(160deg, #2a2350, #3b2f6b 60%, #4a3a7a);
+      box-shadow: inset 0 0 60px rgba(0,0,0,.35);
+    }
+    .world .stars { position: absolute; inset: 0; opacity: .5;
+      background-image: radial-gradient(2px 2px at 20% 30%, #fff, transparent), radial-gradient(2px 2px at 70% 20%, #fff, transparent),
+        radial-gradient(1px 1px at 40% 60%, #fff, transparent), radial-gradient(2px 2px at 85% 70%, #fff, transparent),
+        radial-gradient(1px 1px at 60% 45%, #fff, transparent); }
+    .world .title { position: absolute; top: 18px; left: 0; right: 0; text-align: center; color: #fff; font-weight: 800; font-size: 16px; text-shadow: 0 2px 8px rgba(0,0,0,.4); }
+    .world .title small { display: block; color: #cdbff5; font-weight: 600; font-size: 12px; margin-top: 4px; }
+    .node {
+      position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .node .orb {
+      width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 36px;
+      background: rgba(255,255,255,.12); border: 3px solid rgba(255,255,255,.45); backdrop-filter: blur(4px);
+      transition: transform .18s ease, box-shadow .18s ease, background .18s; cursor: pointer;
+    }
+    .node:hover .orb { transform: scale(1.12); box-shadow: 0 0 26px rgba(255,255,255,.55); background: rgba(255,255,255,.22); }
+    .node .lab { color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+    .node .sub { color: #cdbff5; font-size: 11px; }
+
+    /* ===== 场景舞台 ===== */
+    .stage-view { padding: 14px; }
+    .stage {
+      position: relative; height: 44vh; min-height: 280px; border-radius: 22px; overflow: hidden;
+      box-shadow: 0 12px 30px rgba(60,40,90,.18);
+    }
+    .stage .deco { position: absolute; inset: 0; pointer-events: none; }
+    .stage .deco span { position: absolute; font-size: 40px; opacity: .85; animation: drift 7s ease-in-out infinite; }
+    .stage.immune { background: linear-gradient(160deg, #6a8dff, #b3c6ff); }
+    .stage.vessel { background: linear-gradient(160deg, #ff7a7a, #ffb3b3); }
+    .stage.gut { background: linear-gradient(160deg, #5fc27e, #b6e8c4); }
+    .stage.lung { background: linear-gradient(160deg, #8a9bb5, #c7d2e0); }
+    .stage.clock { background: linear-gradient(160deg, #2b2350, #4a3f7a); }
+    @keyframes drift { 0%,100%{ transform: translateY(0) } 50%{ transform: translateY(-12px) } }
+
+    /* 导师立绘 */
+    .mentor { position: absolute; right: 18px; bottom: 8px; width: 130px; animation: float 3.4s ease-in-out infinite; }
+    @keyframes float { 0%,100%{ transform: translateY(0) } 50%{ transform: translateY(-10px) } }
+
+    /* 漫画气泡 */
+    .speech {
+      position: absolute; left: 16px; bottom: 18px; max-width: 62%;
+      background: #fff; border-radius: 18px; padding: 12px 16px; font-size: 14px; color: var(--ink);
+      box-shadow: 0 8px 20px rgba(0,0,0,.18); animation: pop .25s ease;
+    }
+    .speech::after { content: ''; position: absolute; right: -10px; bottom: 22px; border: 10px solid transparent; border-left-color: #fff; }
+    .speech .who { font-size: 12px; font-weight: 800; color: var(--accent2); margin-bottom: 4px; }
+    .cursor { animation: blink 1s steps(2) infinite; }
+    @keyframes blink { 0%{opacity:1} 50%{opacity:0} }
+    @keyframes pop { from { transform: scale(.9); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+
+    /* 场景下方面板 */
+    .panel { background: var(--panel); border-radius: 20px; padding: 18px; margin-top: 14px; box-shadow: 0 8px 22px rgba(60,40,90,.1); }
+    .panel h3 { color: var(--accent2); font-size: 18px; margin-bottom: 6px; }
+    .panel .narr { color: var(--ink); font-size: 14.5px; margin-bottom: 14px; }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .choices button {
+      border: 2px solid var(--rule); background: #fff; border-radius: 16px; padding: 14px; font-size: 14.5px; font-weight: 700;
+      text-align: left; transition: all .15s; color: var(--ink);
+    }
+    .choices button:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-2px); }
+    .choices button:disabled { opacity: .45; cursor: not-allowed; }
+    .choices .tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-right: 8px; }
+    .choices .good { background: #e3f7f1; color: #1d8a78; }
+    .choices .bad { background: #ffe6e6; color: #c23b3b; }
+    .ask-in-scene { display: flex; gap: 10px; margin-top: 14px; }
+    .ask-in-scene input {
+      flex: 1; height: 46px; border: 2px solid var(--rule); border-radius: 14px; padding: 0 14px;
+      font-size: 14px; font-family: inherit; outline: none;
+    }
+    .ask-in-scene input:focus { border-color: var(--accent2); }
+
+    .back { margin: 12px 14px 0; }
+
+    /* ===== HUD 状态条 ===== */
+    .hud { display: grid; gap: 9px; padding: 0 14px 6px; }
+    .hud .row { display: grid; grid-template-columns: 88px 1fr 40px; align-items: center; gap: 10px; font-size: 13px; }
+    .hud .track { height: 14px; background: #ece8f5; border-radius: 999px; overflow: hidden; }
+    .hud .fill { height: 100%; border-radius: 999px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+    .hud b { text-align: right; color: var(--muted); }
+
+    /* ===== 问导师（对话页）===== */
+    .chat-wrap { padding: 14px; display: flex; flex-direction: column; height: calc(100vh - 130px); }
+    .chat-box { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 6px 4px; }
+    .msg { display: flex; align-items: flex-end; gap: 8px; }
+    .msg .face { width: 34px; height: 34px; border-radius: 50%; background: #e7e0f7; display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
+    .msg.user { flex-direction: row-reverse; }
+    .bubble { max-width: 76%; padding: 11px 15px; border-radius: 16px; font-size: 14px; white-space: pre-wrap; line-height: 1.6; }
+    .msg.assistant .bubble { background: #fff; border: 1px solid var(--rule); }
+    .msg.user .bubble { background: var(--accent2); color: #fff; }
+    .composer { display: flex; gap: 10px; margin-top: 10px; }
+    .composer textarea {
+      flex: 1; height: 52px; resize: none; border: 2px solid var(--rule); border-radius: 16px; padding: 12px 14px;
+      font-size: 14px; font-family: inherit; outline: none;
+    }
+    .composer textarea:focus { border-color: var(--accent2); }
+    .typing { color: var(--muted); font-size: 13px; text-align: center; }
+    .err { color: #c23b3b; font-size: 13px; text-align: center; margin-top: 8px; }
+    footer { padding: 14px; color: var(--muted); font-size: 12px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 免责 / 演示提示 -->
+    <div class="disclaimer">⚠️ 本作仅作健康科普，<b>不提供诊断或治疗建议</b>。如有不适，请咨询正规医疗机构医生。</div>
+    <div class="demo-banner" v-if="demoMode">🎮 演示模式：未检测到 Hy3 配置，正在使用本地示例回复（填入 .env 即切换为真·混元 Hy3）。</div>
+
+    <!-- 顶栏 -->
+    <div class="topbar">
+      <div class="brand">体内归途 <small>细胞守护战</small></div>
+      <div class="top-nav" v-if="view !== 'launch'">
+        <button :class="{ on: view === 'map' }" @click="goMap">地图</button>
+        <button :class="{ on: view === 'chat' }" @click="view = 'chat'">问导师</button>
+      </div>
+    </div>
+
+    <!-- 开场页 -->
+    <div class="launch" v-if="view === 'launch'">
+      <h1>体内归途</h1>
+      <p>你是一座精密城市的市长。每一次生活选择，都会改变免疫防线、环境污染与癌变风险。跟随巨噬细胞导师，走进你的身体，做出更聪明的决定。</p>
+      <button class="pill" @click="view = 'map'">进入体内城市 →</button>
+    </div>
+
+    <!-- 地图页 -->
+    <div v-show="view === 'map'">
+      <div class="world">
+        <div class="stars"></div>
+        <div class="title">体内城市 · 选择关卡<small>点亮一个器官，开始你的守护之旅</small></div>
+        <div class="node" v-for="n in nodes" :key="n.key"
+             :style="{ left: n.x + '%', top: n.y + '%' }" @click="enterScene(n.key)">
+          <div class="orb">{{ n.icon }}</div>
+          <div class="lab">{{ n.name }}</div>
+          <div class="sub">{{ n.sub }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 场景页 -->
+    <div class="stage-view" v-if="view === 'play'">
+      <button class="pill ghost back" @click="goMap">← 返回地图</button>
+      <div class="hud">
+        <div class="row"><span>🛡️ 免疫防线</span><div class="track"><div class="fill" :style="{ width: status.immune + '%', background: 'var(--accent2)' }"></div></div><b>{{ status.immune }}</b></div>
+        <div class="row"><span>🌫️ 环境污染</span><div class="track"><div class="fill" :style="{ width: status.pollution + '%', background: 'var(--gold)' }"></div></div><b>{{ status.pollution }}</b></div>
+        <div class="row"><span>☣️ 癌变风险</span><div class="track"><div class="fill" :style="{ width: status.risk + '%', background: 'var(--accent)' }"></div></div><b>{{ status.risk }}</b></div>
+      </div>
+
+      <div class="stage" :class="current.key">
+        <div class="deco">
+          <span v-for="d in current.deco" :key="d.t" :style="{ left: d.x + '%', top: d.y + '%', animationDelay: d.d + 's' }">{{ d.t }}</span>
+        </div>
+        <!-- 巨噬细胞导师立绘 -->
+        <svg class="mentor" viewBox="0 0 120 130">
+          <ellipse cx="60" cy="118" rx="34" ry="7" fill="rgba(0,0,0,.15)"/>
+          <path d="M60 18 C92 18 100 48 96 74 C108 78 104 100 86 98 C82 116 58 118 52 100 C34 108 22 90 36 76 C24 58 30 32 60 18Z"
+                fill="#b9a7e8" stroke="#8a73c4" stroke-width="3"/>
+          <circle cx="60" cy="62" r="40" fill="rgba(255,255,255,.18)"/>
+          <circle cx="48" cy="56" r="11" fill="#fff" stroke="#3a2f5e" stroke-width="2.5"/>
+          <circle cx="74" cy="56" r="11" fill="#fff" stroke="#3a2f5e" stroke-width="2.5"/>
+          <circle cx="50" cy="58" r="4.5" fill="#3a2f5e"/>
+          <circle cx="76" cy="58" r="4.5" fill="#3a2f5e"/>
+          <circle cx="40" cy="70" r="5" fill="#ff9aa2" opacity=".6"/>
+          <circle cx="84" cy="70" r="5" fill="#ff9aa2" opacity=".6"/>
+          <path d="M50 78 Q60 88 70 78" stroke="#3a2f5e" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>
+        <div class="speech" v-if="commentary || streaming">
+          <div class="who">🦠 巨噬细胞导师</div>
+          {{ commentary }}<span v-if="streaming" class="cursor">▋</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>{{ current.title }}</h3>
+        <p class="narr">{{ current.narrative }}</p>
+        <div class="choices">
+          <button v-for="c in current.choices" :key="c.key" :disabled="chosen" @click="pick(c)">
+            <span class="tag" :class="c.key === 'good' ? 'good' : 'bad'">{{ c.key === 'good' ? '守护' : '放纵' }}</span>{{ c.label }}
+          </button>
+        </div>
+        <div class="ask-in-scene">
+          <input v-model="sceneAsk" :disabled="streaming" @keydown.enter="askInScene"
+                 placeholder="或直接在场景里问导师，例如：这个关卡我还能做点什么？" />
+          <button class="pill" :disabled="streaming || !sceneAsk.trim()" @click="askInScene">问问</button>
+        </div>
+        <div class="err" v-if="error">{{ error }}</div>
+      </div>
+    </div>
+
+    <!-- 问导师页 -->
+    <div class="chat-wrap" v-if="view === 'chat'">
+      <div class="chat-box">
+        <div v-if="!chat.length" class="typing">问问 macrophages 导师：关于癌症预防、筛查、康复的任何问题。</div>
+        <div v-for="(m, i) in chat" :key="i" class="msg" :class="m.role">
+          <div class="face">{{ m.role === 'user' ? '🧑' : '🦠' }}</div>
+          <div class="bubble">{{ m.content }}</div>
+        </div>
+        <div v-if="chatLoading" class="typing">导师正在思考…</div>
+      </div>
+      <div class="composer">
+        <textarea v-model="chatInput" placeholder="例如：我爸抽烟 30 年，现在戒烟还有用吗？" @keydown.enter.exact.prevent="sendChat"></textarea>
+        <button class="pill" @click="sendChat" :disabled="chatLoading">发送</button>
+      </div>
+      <div class="err" v-if="error">{{ error }}</div>
+    </div>
+
+    <footer v-if="view !== 'launch'">体内归途 · 细胞守护战 ｜ 由腾讯混元 Hy3 驱动 ｜ 健康科普，不替代医生诊断</footer>
+  </div>
+
+  <script>
+    const { createApp, ref, reactive, onMounted } = Vue
+    const clamp = (v) => Math.max(0, Math.min(100, v))
+
+    // 本地示例回复（演示模式 / 未配置 Hy3 时兜底，确保场景可展示）
+    const MOCK_JOURNEY = {
+      immune: {
+        good: '🛡️ 你给城堡补了兵！规律作息与好营养让 T 细胞、NK 细胞兵力充沛，每天能多查获不少"走歪了"的细胞。国家癌症中心强调，良好免疫力是防癌第一道防线。记住：现在改变，永远不晚～（注：示例回复，配置 Hy3 后为真·混元回答）',
+        bad: '😟 城堡守军开始打盹。长期高压熬夜会抑制免疫监视，异常细胞更容易悄悄溜走。WHO/IARC 指出，慢性压力与多种癌风险相关。别慌——从今晚早睡一小时开始，防线就能回升！'
+      },
+      vessel: {
+        good: '🩸 血管高速畅通了！你减少了高糖高脂，全身慢性炎症水平下降，癌细胞少了"搭便车"转移的机会。研究表明运动与控制体重能显著降低炎症标志物。保持住，城市交通更清爽～',
+        bad: '🔥 高速路上起了"炎症雾霾"。重油高糖让血管壁慢性炎症蔓延，正是癌细胞转移喜爱的环境。《自然》综述指出肥胖相关炎症促癌。不妨从每天快走 20 分钟开始逆转！'
+      },
+      gut: {
+        good: '🌿 肠道花园繁茂了！膳食纤维喂饱了好菌群，它们产生的短链脂肪酸能抑制结直肠异常增生。WHO/IARC 将加工肉列为一类致癌物，你少碰它就对了。多吃蔬果全谷，花园常青～',
+        bad: '⚠️ 花园蔫了。培根、香肠等加工肉含亚硝胺，被 WHO/IARC 列为一类致癌物，长期大量吃升高结直肠癌风险。别怕——把明天的火腿三明治换成鸡蛋蔬菜，菌群马上欢迎你！'
+      },
+      lung: {
+        good: '🫁 哨塔雾散了！远离烟草（含二手烟）后，肺部纤毛重新清扫，肺癌头号可控危险因素被你关在门外。任何年龄戒烟都能降风险，肺功能逐步恢复。为你骄傲！',
+        bad: '🌫️ 哨塔又被浓雾罩住。烟草是肺癌头号可控危险因素，烟雾里的致癌物直接损伤肺细胞 DNA。《中国吸烟危害健康报告》数据明确。今天少抽一根，明天纤毛就多恢复一点。'
+      },
+      clock: {
+        good: '🌙 灯塔亮了！规律睡眠让生物钟稳定，夜间 DNA 修复与激素调节高效运转，多种癌风险随之下降。研究提示轮班/熬夜扰乱节律升风险。守住作息，城市夜安宁～',
+        bad: '🌑 灯塔忽明忽暗。长期熬夜打乱昼夜节律，DNA 修复窗口被压缩，生物钟紊乱与多种癌风险相关。今晚试着 23 点前躺下，哪怕只早半小时，也是守护的开始。'
+      }
+    }
+    const MOCK_CHAT = (t) => {
+      if (t.includes('抽烟') || t.includes('戒烟') || t.includes('烟'))
+        return '🫁 戒烟永远不晚！无论抽了多少年，停止吸烟都能立刻开始降低肺癌风险：戒烟 1 年，冠心病风险减半；戒烟 10 年，肺癌风险降至持续吸烟者的一半左右（来源：WHO / 美国癌症协会）。不过具体你的肺恢复情况，请让医生结合检查判断哦。'
+      if (t.includes('筛查') || t.includes('体检') || t.includes('检查'))
+        return '🔍 常见筛查手段：肠镜（结直肠癌）、低剂量 CT（肺癌高危人群）、乳腺钼靶（乳腺癌）、HPV 检测（宫颈癌）等。具体该查什么、几岁开始，取决于年龄与危险因素，建议参考国家癌症中心指南并咨询全科/体检医生制定个人方案。'
+      if (t.includes('吃') || t.includes('饮食') || t.includes('蔬菜'))
+        return '🥦 防癌饮食要点：多蔬果全谷、少加工肉与红肉、限酒、控盐控糖。WHO/IARC 将加工肉列为一类致癌物。饮食只是其中一环，结合运动与规律作息才完整～'
+      return '🦠 这是个好问题！我可以结合权威指南（国家癌症中心、WHO/IARC、NCCN 等）给你通俗解答。不过作为科普导师，我不能替代医生诊断——涉及具体症状或治疗，请务必咨询正规医疗机构。（注：当前为示例回复，配置 Hy3 后为真·混元回答）'
+    }
+
+    async function* streamChat({ mode, message, history, scene, demo }) {
+      if (demo) {
+        const pickKey = (history && history[0] && history[0].content) || 'good'
+        const text = mode === 'chat' ? MOCK_CHAT(message) : (MOCK_JOURNEY[scene]?.[pickKey] || '...')
+        for (const ch of text) { await new Promise(r => setTimeout(r, 18)); yield ch }
+        return
+      }
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode, message, history, scene })
+      })
+      if (!res.ok) throw new Error(await res.text() || ('HTTP ' + res.status))
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      let buf = ''
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buf += decoder.decode(value, { stream: true })
+        const lines = buf.split('\n')
+        buf = lines.pop() || ''
+        for (const line of lines) {
+          const s = line.trim()
+          if (!s.startsWith('data:')) continue
+          const data = s.slice(5).trim()
+          if (data === '[DONE]') return
+          try {
+            const j = JSON.parse(data)
+            if (j.error) throw new Error(j.error)
+            if (j.delta) yield j.delta
+          } catch (e) { if (e instanceof SyntaxError) continue; throw e }
+        }
+      }
+    }
+
+    createApp({
+      setup() {
+        const view = ref('launch')
+        const demoMode = ref(false)
+        const status = reactive({ immune: 60, pollution: 20, risk: 10 })
+
+        const nodes = [
+          { key: 'immune', name: '免疫中枢', sub: '城堡·监视', icon: '🛡️', x: 22, y: 30 },
+          { key: 'vessel', name: '血管高速', sub: '管道·炎症', icon: '🩸', x: 75, y: 26 },
+          { key: 'gut',    name: '肠道花园', sub: '草地·饮食', icon: '🌿', x: 30, y: 70 },
+          { key: 'lung',   name: '肺部哨塔', sub: '雾塔·烟草', icon: '🫁', x: 70, y: 68 },
+          { key: 'clock',  name: '作息灯塔', sub: '钟楼·睡眠', icon: '🌙', x: 50, y: 48 }
+        ]
+
+        const scenes = {
+          immune: { key: 'immune', title: '免疫中枢 · 城堡巡逻', narrative: '你连续三个月凌晨 2 点睡、早上 6 点起。城堡里的守军（T 细胞、NK 细胞）已经疲惫不堪，巡逻频率明显下降……',
+            deco: [{t:'🛡️',x:18,y:20,d:0},{t:'⚔️',x:70,y:30,d:1.5},{t:'🏰',x:45,y:60,d:.8}],
+            choices: [
+              { key: 'good', label: '从此 22:30 入睡，补好营养', effect: { immune: 22, pollution: -5, risk: -6 } },
+              { key: 'bad', label: '继续熬夜刷手机', effect: { immune: -22, pollution: 12, risk: 10 } }
+            ] },
+          vessel: { key: 'vessel', title: '血管高速 · 炎症雾霾', narrative: '你爱高糖奶茶配炸鸡，血管壁常年泡在慢性炎症里。高速路上"雾霾"弥漫，清扫车都看不清路了……',
+            deco: [{t:'🍔',x:20,y:25,d:0},{t:'🥤',x:68,y:35,d:1.2},{t:'🚗',x:48,y:62,d:.6}],
+            choices: [
+              { key: 'good', label: '换成均衡膳食 + 每天快走', effect: { immune: 12, pollution: -18, risk: -8 } },
+              { key: 'bad', label: '继续重油高糖', effect: { immune: -12, pollution: 22, risk: 12 } }
+            ] },
+          gut: { key: 'gut', title: '肠道花园 · 发酵危机', narrative: '三餐几乎离不开火腿肠、培根、香肠。花园土壤被亚硝胺污染，好菌群成片枯萎……',
+            deco: [{t:'🌿',x:18,y:22,d:0},{t:'🥦',x:72,y:30,d:1.4},{t:'🌱',x:46,y:60,d:.7}],
+            choices: [
+              { key: 'good', label: '改吃蔬果全谷 + 发酵食物', effect: { immune: 15, pollution: -15, risk: -10 } },
+              { key: 'bad', label: '继续顿顿加工肉', effect: { immune: -10, pollution: 18, risk: 14 } }
+            ] },
+          lung: { key: 'lung', title: '肺部哨塔 · 浓雾警报', narrative: '工作里长期二手烟，自己也偶尔抽一根解压。哨塔被浓雾笼罩，纤毛清扫队越来越吃力……',
+            deco: [{t:'🫁',x:20,y:24,d:0},{t:'🌫️',x:70,y:30,d:1.1},{t:'🚬',x:46,y:62,d:.5}],
+            choices: [
+              { key: 'good', label: '远离烟草 + 开窗通风', effect: { immune: 15, pollution: -20, risk: -12 } },
+              { key: 'bad', label: '继续抽烟', effect: { immune: -15, pollution: 24, risk: 20 } }
+            ] },
+          clock: { key: 'clock', title: '作息灯塔 · 钟摆失准', narrative: '熬夜追剧、昼夜颠倒，灯塔的钟摆越摆越乱。夜里的 DNA 修复工人们找不到上班时间……',
+            deco: [{t:'🌙',x:18,y:22,d:0},{t:'⏰',x:70,y:30,d:1.3},{t:'⭐',x:46,y:60,d:.9}],
+            choices: [
+              { key: 'good', label: '固定作息，23 点前睡', effect: { immune: 14, pollution: -10, risk: -9 } },
+              { key: 'bad', label: '继续昼夜颠倒', effect: { immune: -14, pollution: 16, risk: 13 } }
+            ] }
+        }
+
+        const current = ref(scenes.immune)
+        const chosen = ref(false)
+        const commentary = ref('')
+        const streaming = ref(false)
+        const sceneAsk = ref('')
+        const error = ref('')
+        const chat = reactive([])
+        const chatInput = ref('')
+        const chatLoading = ref(false)
+
+        function goMap() { view.value = 'map'; commentary.value = ''; chosen.value = false }
+        function enterScene(key) { current.value = scenes[key]; chosen.value = false; commentary.value = ''; view.value = 'play' }
+
+        async function pick(choice) {
+          if (chosen.value || streaming.value) return
+          status.immune = clamp(status.immune + choice.effect.immune)
+          status.pollution = clamp(status.pollution + choice.effect.pollution)
+          status.risk = clamp(status.risk + choice.effect.risk)
+          chosen.value = true; commentary.value = ''; error.value = ''
+          const prompt =
+            `【沉浸旅程 · ${current.value.title}】\n玩家选择：${choice.label}\n` +
+            `当前体内城市状态：免疫防线 ${status.immune}/100，环境污染 ${status.pollution}/100，癌变风险 ${status.risk}/100。\n` +
+            `请以巨噬细胞导师身份，用比喻解释这个选择对身体的真实影响，结合真实癌症预防知识，标注权威来源。`
+          streaming.value = true
+          try {
+            const hist = [{ role: 'system', content: choice.key }]
+            for await (const d of streamChat({ mode: 'mentor', message: prompt, scene: current.value.key, demo: demoMode.value, history: hist })) {
+              commentary.value += d
+            }
+          } catch (e) { error.value = '导师暂时失联：' + (e.message || e) }
+          finally { streaming.value = false }
+        }
+
+        async function askInScene() {
+          const text = sceneAsk.value.trim()
+          if (!text || streaming.value) return
+          sceneAsk.value = ''; error.value = ''
+          commentary.value = ''; chosen.value = false
+          streaming.value = true
+          try {
+            for await (const d of streamChat({ mode: 'chat', message: text, scene: current.value.key, demo: demoMode.value })) {
+              commentary.value += d
+            }
+          } catch (e) { error.value = '导师暂时失联：' + (e.message || e) }
+          finally { streaming.value = false }
+        }
+
+        async function sendChat() {
+          const text = chatInput.value.trim()
+          if (!text || chatLoading.value) return
+          chatInput.value = ''; error.value = ''
+          chat.push({ role: 'user', content: text })
+          const a = reactive({ role: 'assistant', content: '' })
+          chat.push(a)
+          chatLoading.value = true
+          const history = chat.slice(0, -1).map((m) => ({ role: m.role, content: m.content }))
+          try {
+            for await (const d of streamChat({ mode: 'chat', message: text, history, demo: demoMode.value })) {
+              a.content += d
+            }
+          } catch (e) { error.value = '对话中断：' + (e.message || e) }
+          finally { chatLoading.value = false }
+        }
+
+        onMounted(async () => {
+          try {
+            const r = await fetch('/api/health')
+            const j = await r.json()
+            demoMode.value = !j.configured
+          } catch { demoMode.value = true }
+        })
+
+        return {
+          view, demoMode, status, nodes, scenes, current, chosen, commentary, streaming, error, sceneAsk,
+          chat, chatInput, chatLoading,
+          goMap, enterScene, pick, askInScene, sendChat
+        }
+      }
+    }).mount('#app')
+  </script>
+</body>
+</html>
